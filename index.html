@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prototipo Interactivo — Cines Paseo Aldrey</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red: #C8102E;
+    --yellow: #F5A623;
+    --dark: #0D0D0D;
+    --surface: #1A1A1A;
+    --border: rgba(255,255,255,0.1);
+    --text: #F0EDE8;
+    --muted: #888;
+    --dim: #444;
+  }
+
+  body {
+    background: var(--dark);
+    font-family: 'DM Sans', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── TOP BAR ─────────────────────────────── */
+  .topbar {
+    background: #0a0a0a;
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+
+  .topbar-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .logo-badge {
+    width: 32px;
+    height: 32px;
+    background: var(--red);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 800;
+    color: white;
+  }
+
+  .logo-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .logo-sub {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* ── STEP TABS ─────────────────────────────── */
+  .steps {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    flex: 1;
+    justify-content: center;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .steps::-webkit-scrollbar { display: none; }
+
+  .step-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+
+  .step-btn:hover {
+    background: rgba(255,255,255,0.06);
+    color: var(--text);
+  }
+
+  .step-btn.active {
+    background: rgba(200,16,46,0.15);
+    border-color: rgba(200,16,46,0.4);
+    color: var(--red);
+    font-weight: 600;
+  }
+
+  .step-num {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .step-btn.active .step-num {
+    background: var(--red);
+    color: white;
+  }
+
+  .step-btn.done .step-num {
+    background: #22C55E;
+    color: white;
+  }
+
+  .step-connector {
+    width: 20px;
+    height: 1px;
+    background: var(--dim);
+    flex-shrink: 0;
+  }
+
+  /* ── VIEW CONTROLS ───────────────────────── */
+  .view-controls {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .view-btn {
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+
+  .view-btn.active {
+    background: rgba(200,16,46,0.15);
+    border-color: rgba(200,16,46,0.4);
+    color: var(--text);
+  }
+
+  /* ── CANVAS ──────────────────────────────── */
+  .canvas {
+    flex: 1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 32px 24px 40px;
+    overflow-y: auto;
+    background: var(--dark);
+    position: relative;
+  }
+
+  /* ── DEVICE FRAMES ───────────────────────── */
+  .device-wrap {
+    position: relative;
+    display: none;
+  }
+  .device-wrap.visible { display: block; }
+
+  /* Phone */
+  .phone-shell {
+    width: 393px;
+    background: #1c1c1e;
+    border-radius: 52px;
+    border: 2px solid #3a3a3c;
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.05),
+      0 40px 120px rgba(0,0,0,0.8),
+      inset 0 0 0 2px #1c1c1e;
+    position: relative;
+    padding: 12px 8px;
+  }
+
+  .phone-notch {
+    width: 120px;
+    height: 34px;
+    background: #1c1c1e;
+    border-radius: 0 0 22px 22px;
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .notch-cam {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #333;
+  }
+
+  .notch-pill {
+    width: 50px;
+    height: 8px;
+    border-radius: 4px;
+    background: #333;
+  }
+
+  .phone-screen {
+    border-radius: 44px;
+    overflow: hidden;
+    background: #111;
+    height: 852px;
+    position: relative;
+  }
+
+  .phone-screen iframe {
+    width: 377px;
+    height: 852px;
+    border: none;
+    display: block;
+    transform-origin: top left;
+  }
+
+  .phone-side-btn {
+    position: absolute;
+    background: #3a3a3c;
+    border-radius: 3px;
+    width: 4px;
+  }
+
+  .phone-side-btn.power { right: -6px; top: 120px; height: 70px; }
+  .phone-side-btn.vol1  { left: -6px;  top: 100px; height: 50px; }
+  .phone-side-btn.vol2  { left: -6px;  top: 160px; height: 80px; }
+  .phone-side-btn.mute  { left: -6px;  top: 80px;  height: 36px; }
+
+  /* Desktop */
+  .desktop-shell {
+    width: min(1200px, calc(100vw - 48px));
+    background: #1c1c1e;
+    border-radius: 16px 16px 8px 8px;
+    border: 1px solid #3a3a3c;
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.04),
+      0 32px 100px rgba(0,0,0,0.7);
+    overflow: hidden;
+  }
+
+  .browser-chrome {
+    background: #2a2a2c;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .browser-dots {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .browser-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+  }
+
+  .browser-dot.close  { background: #FF5F56; }
+  .browser-dot.min    { background: #FFBD2E; }
+  .browser-dot.expand { background: #27C93F; }
+
+  .browser-bar {
+    flex: 1;
+    background: rgba(255,255,255,0.07);
+    border-radius: 8px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .browser-bar-lock { color: #22C55E; font-size: 10px; }
+
+  .desktop-content {
+    background: #111;
+    overflow: hidden;
+  }
+
+  .desktop-content iframe {
+    width: 100%;
+    height: 700px;
+    border: none;
+    display: block;
+  }
+
+  /* ── NAV ARROWS ──────────────────────────── */
+  .nav-arrows {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(10,10,10,0.85);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 8px 20px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+    z-index: 200;
+  }
+
+  .nav-arrow {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.06);
+    color: var(--text);
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+
+  .nav-arrow:hover:not(:disabled) { background: rgba(255,255,255,0.12); }
+  .nav-arrow:disabled { opacity: 0.25; cursor: default; }
+
+  .nav-arrow.next {
+    background: var(--red);
+    border-color: var(--red);
+  }
+  .nav-arrow.next:hover:not(:disabled) { background: #a50d26; }
+
+  .nav-current {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    padding: 0 8px;
+    white-space: nowrap;
+  }
+
+  .nav-total {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* ── LOADING ─────────────────────────────── */
+  .loading-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(17,17,17,0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 50;
+  }
+  .loading-overlay.show { opacity: 1; }
+  .spinner {
+    width: 24px;
+    height: 24px;
+    border: 2px solid rgba(255,255,255,0.1);
+    border-top-color: var(--red);
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── FOOTER ──────────────────────────────── */
+  .footer-bar {
+    background: #0a0a0a;
+    border-top: 1px solid var(--border);
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--dim);
+    flex-shrink: 0;
+  }
+
+  .footer-hint {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .footer-hint kbd {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 10px;
+    color: var(--muted);
+    font-family: monospace;
+  }
+</style>
+</head>
+<body>
+
+<!-- ── TOP BAR ─────────────────────────────────── -->
+<header class="topbar">
+  <div class="topbar-logo">
+    <div class="logo-badge">A</div>
+    <div>
+      <div class="logo-name">Cines Paseo Aldrey</div>
+      <div class="logo-sub">Prototipo interactivo · Rediseño UX</div>
+    </div>
+  </div>
+
+  <nav class="steps" id="stepsNav">
+    <!-- generado por JS -->
+  </nav>
+
+  <div class="view-controls">
+    <button class="view-btn active" id="btnMobile" onclick="setView('mobile')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18" stroke-width="3"/>
+      </svg>
+      Mobile
+    </button>
+    <button class="view-btn" id="btnDesktop" onclick="setView('desktop')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+      </svg>
+      Desktop
+    </button>
+  </div>
+</header>
+
+<!-- ── CANVAS ─────────────────────────────────── -->
+<main class="canvas" id="canvas">
+
+  <!-- PHONE DEVICE -->
+  <div class="device-wrap visible" id="deviceMobile">
+    <div class="phone-shell">
+      <div class="phone-notch">
+        <div class="notch-pill"></div>
+        <div class="notch-cam"></div>
+      </div>
+      <div class="phone-side-btn power"></div>
+      <div class="phone-side-btn mute"></div>
+      <div class="phone-side-btn vol1"></div>
+      <div class="phone-side-btn vol2"></div>
+      <div class="phone-screen">
+        <iframe id="iframeMobile" title="Prototipo mobile"></iframe>
+        <div class="loading-overlay" id="loadMobile"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DESKTOP DEVICE -->
+  <div class="device-wrap" id="deviceDesktop">
+    <div class="desktop-shell">
+      <div class="browser-chrome">
+        <div class="browser-dots">
+          <div class="browser-dot close"></div>
+          <div class="browser-dot min"></div>
+          <div class="browser-dot expand"></div>
+        </div>
+        <div class="browser-bar">
+          <span class="browser-bar-lock">🔒</span>
+          <span id="browserUrl">cinespaseoaldrey.com.ar/cartelera</span>
+        </div>
+      </div>
+      <div class="desktop-content">
+        <iframe id="iframeDesktop" title="Prototipo desktop"></iframe>
+        <div class="loading-overlay" id="loadDesktop"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ── BOTTOM NAV ─────────────────────────────── -->
+<div class="nav-arrows">
+  <button class="nav-arrow" id="btnPrev" onclick="navigate(-1)" disabled>←</button>
+  <div>
+    <span class="nav-current" id="navCurrent">Cartelera</span>
+    <span class="nav-total" id="navTotal"> 1 / 5</span>
+  </div>
+  <button class="nav-arrow next" id="btnNext" onclick="navigate(1)">→</button>
+</div>
+
+<!-- ── FOOTER ─────────────────────────────────── -->
+<footer class="footer-bar">
+  <div class="footer-hint">
+    Navegar con <kbd>←</kbd> <kbd>→</kbd> · Cambiar vista con <kbd>M</kbd> <kbd>D</kbd>
+  </div>
+  <div>Sofía Zapata · Rediseño UX · Cines Paseo Aldrey · 2025–2026</div>
+</footer>
+
+<script>
+  /* ── SCREENS CONFIG ────────────────────────── */
+  const SCREENS = [
+    {
+      name: 'Cartelera',
+      url: 'frames/cartelera-v2_1.html',
+      browserUrl: 'cinespaseoaldrey.com.ar/cartelera',
+      icon: '🎬',
+    },
+    {
+      name: 'Detalle',
+      url: 'frames/detalle-pelicula_2.html',
+      browserUrl: 'cinespaseoaldrey.com.ar/pelicula/mandalorian',
+      icon: '🎥',
+    },
+    {
+      name: 'Asientos',
+      url: 'frames/seleccion-asientos_1.html',
+      browserUrl: 'cinespaseoaldrey.com.ar/asientos',
+      icon: '💺',
+    },
+    {
+      name: 'Candyshop',
+      url: 'frames/candyshop.html',
+      browserUrl: 'cinespaseoaldrey.com.ar/candy',
+      icon: '🍿',
+    },
+    {
+      name: 'Checkout',
+      url: 'frames/checkout.html',
+      browserUrl: 'cinespaseoaldrey.com.ar/checkout',
+      icon: '💳',
+    },
+  ];
+
+  let current = 0;
+  let viewMode = 'mobile'; // 'mobile' | 'desktop'
+
+  /* ── BUILD STEP TABS ────────────────────────── */
+  function buildSteps() {
+    const nav = document.getElementById('stepsNav');
+    nav.innerHTML = '';
+    SCREENS.forEach((sc, i) => {
+      if (i > 0) {
+        const conn = document.createElement('div');
+        conn.className = 'step-connector';
+        nav.appendChild(conn);
+      }
+      const btn = document.createElement('button');
+      btn.className = 'step-btn' + (i === current ? ' active' : '') + (i < current ? ' done' : '');
+      btn.innerHTML = `<span class="step-num">${i < current ? '✓' : sc.icon}</span>${sc.name}`;
+      btn.onclick = () => goTo(i);
+      nav.appendChild(btn);
+    });
+  }
+
+  /* ── SET VIEW ────────────────────────────────── */
+  function setView(mode) {
+    viewMode = mode;
+    document.getElementById('deviceMobile').classList.toggle('visible', mode === 'mobile');
+    document.getElementById('deviceDesktop').classList.toggle('visible', mode === 'desktop');
+    document.getElementById('btnMobile').classList.toggle('active', mode === 'mobile');
+    document.getElementById('btnDesktop').classList.toggle('active', mode === 'desktop');
+    loadCurrent();
+  }
+
+  /* ── LOAD SCREEN ─────────────────────────────── */
+  function loadCurrent() {
+    const sc = SCREENS[current];
+    const loadId   = viewMode === 'mobile' ? 'loadMobile'   : 'loadDesktop';
+    const iframeId = viewMode === 'mobile' ? 'iframeMobile' : 'iframeDesktop';
+
+    const overlay = document.getElementById(loadId);
+    const iframe  = document.getElementById(iframeId);
+
+    overlay.classList.add('show');
+    iframe.onload = () => overlay.classList.remove('show');
+    iframe.src = sc.url;
+
+    document.getElementById('browserUrl').textContent = sc.browserUrl;
+  }
+
+  /* ── GO TO SCREEN ───────────────────────────── */
+  function goTo(idx) {
+    current = Math.max(0, Math.min(SCREENS.length - 1, idx));
+
+    const isFirst = current === 0;
+    const isLast  = current === SCREENS.length - 1;
+
+    document.getElementById('navCurrent').textContent = SCREENS[current].name;
+    document.getElementById('navTotal').textContent   = ` ${current + 1} / ${SCREENS.length}`;
+
+    const btnPrev = document.getElementById('btnPrev');
+    const btnNext = document.getElementById('btnNext');
+
+    btnPrev.disabled = isFirst;
+
+    // FIX: mantener clase 'next' (rojo) correctamente en todos los estados
+    btnNext.disabled = isLast;
+    btnNext.classList.toggle('next', !isLast);
+
+    buildSteps();
+    loadCurrent();
+  }
+
+  function navigate(dir) { goTo(current + dir); }
+
+  /* ── KEYBOARD SHORTCUTS ────────────────────── */
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') navigate(1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   navigate(-1);
+    if (e.key === 'm' || e.key === 'M') setView('mobile');
+    if (e.key === 'd' || e.key === 'D') setView('desktop');
+  });
+
+  /* ── INIT ───────────────────────────────────── */
+  buildSteps();
+  loadCurrent();
+</script>
+</body>
+</html>
